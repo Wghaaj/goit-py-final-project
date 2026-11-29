@@ -110,7 +110,3 @@ class AssistantApp(App):
         self.query_one(Contacts).refresh_contacts()
         self.query_one(Birthdays).refresh_birthdays()
         self.query_one(Notes).refresh_notes()
-
-
-if __name__ == "__main__":
-    AssistantApp().run()

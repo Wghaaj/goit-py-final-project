@@ -4,6 +4,7 @@ from rich.text import Text
 
 import contact_commands as cc
 from note_commands import NOTE_COMMANDS
+from commands import COMMANDS, suggest_commands
 
 
 COMMAND_HANDLERS = {
@@ -36,13 +37,25 @@ COMMAND_HANDLERS = {
 
 
 def execute_command(command, args, book, notebook):
-    # Note commands require access to both contacts and notes.
+    # Note commands require access to both collections.
     if command in NOTE_COMMANDS:
         return NOTE_COMMANDS[command](args, book, notebook)
 
     handler = COMMAND_HANDLERS.get(command)
 
     if handler is None:
+        # Analyse the complete input, not just the first word.
+        user_input = " ".join([command, *args])
+        suggestions = suggest_commands(user_input)
+
+        # Try matching the command separately if necessary.
+        if not suggestions:
+            suggestions = suggest_commands(command)
+
+        if suggestions:
+            syntax = ", ".join(COMMANDS[item] for item in suggestions)
+            return f"Error: Invalid command. Did you mean: {syntax}?"
+
         return "Error: Invalid command."
 
     result = handler(args, book)
@@ -51,7 +64,7 @@ def execute_command(command, args, book, notebook):
     if Text.from_ansi(result).plain.startswith("Error:"):
         return result
 
-    # Keep linked notes consistent when contacts are deleted or renamed.
+    # Keep linked notes consistent after contact changes.
     if command == "remove":
         notebook.on_contact_deleted(args[0])
 

@@ -142,13 +142,6 @@ class Notebook(UserDict):
 
         return [note for note in self.values() if tag in note.tags]
 
-    def sorted_by_tags(self) -> list[Note]:
-        """Sort notes alphabetically by tags, with untagged notes last."""
-        return sorted(
-            self.values(),
-            key=lambda note: (not note.tags, sorted(note.tags), note.id),
-        )
-
     def group_by_tags(self) -> dict[str, list[Note]]:
         """Group notes by tags, with untagged notes last."""
         groups: dict[str, list[Note]] = {}

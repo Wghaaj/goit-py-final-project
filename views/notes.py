@@ -44,7 +44,10 @@ class Notes(Vertical):
         if notes is None:
             query = self.query_one("#note-search-input", Input).value.strip()
             notebook = self.app.notebook
-            notes = notebook.search(query) if query else list(notebook.values())
+            notes = (
+                notebook.search(query)
+                if query else list(notebook.values())
+            )
 
         for note in notes:
             table.add_row(
