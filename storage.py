@@ -19,10 +19,17 @@ def save_data(book, notebook, filename="addressbook.pkl"):
 
 def load_data(filename="addressbook.pkl"):
     try:
+        # Attempt to open the file in binary read mode and deserialize its contents.
         with open(filename, "rb") as file:
             data = pickle.load(file)
 
-    except FileNotFoundError:
+    except (
+        FileNotFoundError,
+        EOFError,
+        pickle.UnpicklingError,
+        AttributeError,
+        ModuleNotFoundError,
+    ):
         return AddressBook(), Notebook()
 
     # Support older save files containing only contacts.
