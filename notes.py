@@ -175,10 +175,7 @@ class Notebook(UserDict):
         return note
 
     def notes_for_contact(self, contact_name: str) -> list[Note]:
-        return [
-            note for note in self.values()
-            if note.contact == contact_name
-        ]
+        return [note for note in self.values() if note.contact == contact_name]
 
     def on_contact_renamed(self, old_name: str, new_name: str) -> None:
         # Preserve note links when a contact is renamed.

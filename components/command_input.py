@@ -56,8 +56,7 @@ class HistoryInput(Input):
             return
 
         self.value = (
-            self.history[self.index]
-            if self.index < len(self.history) else ""
+            self.history[self.index] if self.index < len(self.history) else ""
         )
 
         self.cursor_position = len(self.value)

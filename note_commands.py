@@ -1,25 +1,9 @@
 """Command handlers for notes, tags and contact links."""
 
-from functools import wraps
-
 from colorama import Fore
 
 from notes import Note, NoteError, Notebook, normalize_tag
-
-
-def note_error(func):
-    """Convert note errors into user-friendly messages."""
-
-    @wraps(func)
-    def inner(*args, **kwargs):
-        try:
-            return func(*args, **kwargs)
-        except NoteError as error:
-            return Fore.RED + f"Error: {error}"
-        except (ValueError, IndexError, KeyError):
-            return Fore.RED + "Error: Invalid command arguments."
-
-    return inner
+from utils import input_error
 
 
 def parse_id(value: str) -> int:
@@ -42,7 +26,7 @@ def format_notes(notes: list[Note], empty_message: str) -> str:
 # Note management
 
 
-@note_error
+@input_error
 def add_note(args, book, notebook: Notebook) -> str:
     if not args:
         raise NoteError("Usage: add-note [text]")
@@ -52,7 +36,7 @@ def add_note(args, book, notebook: Notebook) -> str:
     return Fore.GREEN + f"Note #{note.id} added."
 
 
-@note_error
+@input_error
 def show_notes(args, book, notebook: Notebook) -> str:
     if args:
         raise NoteError("Usage: notes")
@@ -60,7 +44,7 @@ def show_notes(args, book, notebook: Notebook) -> str:
     return format_notes(list(notebook.values()), "No notes yet.")
 
 
-@note_error
+@input_error
 def show_note(args, book, notebook: Notebook) -> str:
     if len(args) != 1:
         raise NoteError("Usage: show-note [id]")
@@ -72,7 +56,7 @@ def show_note(args, book, notebook: Notebook) -> str:
     return f"{note}\ncreated: {created}, updated: {updated}"
 
 
-@note_error
+@input_error
 def find_note(args, book, notebook: Notebook) -> str:
     if not args:
         raise NoteError("Usage: find-note [text]")
@@ -85,7 +69,7 @@ def find_note(args, book, notebook: Notebook) -> str:
     )
 
 
-@note_error
+@input_error
 def edit_note(args, book, notebook: Notebook) -> str:
     if len(args) < 2:
         raise NoteError("Usage: edit-note [id] [new text]")
@@ -95,7 +79,7 @@ def edit_note(args, book, notebook: Notebook) -> str:
     return Fore.GREEN + f"Note #{note.id} updated."
 
 
-@note_error
+@input_error
 def delete_note(args, book, notebook: Notebook) -> str:
     if len(args) != 1:
         raise NoteError("Usage: delete-note [id]")
@@ -109,7 +93,7 @@ def delete_note(args, book, notebook: Notebook) -> str:
 # Tag management
 
 
-@note_error
+@input_error
 def add_tag(args, book, notebook: Notebook) -> str:
     if len(args) < 2:
         raise NoteError("Usage: add-tag [id] [tag ...]")
@@ -120,10 +104,14 @@ def add_tag(args, book, notebook: Notebook) -> str:
     tags = [normalize_tag(tag) for tag in args[1:]]
     note.tags.update(tags)
 
-    return Fore.GREEN + f"Tags of note #{note.id}: " + ", ".join(sorted(note.tags))
+    return (
+        Fore.GREEN
+        + f"Tags of note #{note.id}: "
+        + ", ".join(sorted(note.tags))
+    )
 
 
-@note_error
+@input_error
 def remove_tag(args, book, notebook: Notebook) -> str:
     if len(args) != 2:
         raise NoteError("Usage: remove-tag [id] [tag]")
@@ -134,7 +122,7 @@ def remove_tag(args, book, notebook: Notebook) -> str:
     return Fore.GREEN + f"Tag removed from note #{note.id}."
 
 
-@note_error
+@input_error
 def find_tag(args, book, notebook: Notebook) -> str:
     if len(args) != 1:
         raise NoteError("Usage: find-tag [tag]")
@@ -145,7 +133,7 @@ def find_tag(args, book, notebook: Notebook) -> str:
     )
 
 
-@note_error
+@input_error
 def sort_notes(args, book, notebook: Notebook) -> str:
     if args:
         raise NoteError("Usage: sort-notes")
@@ -169,13 +157,14 @@ def sort_notes(args, book, notebook: Notebook) -> str:
 # Contact links
 
 
-@note_error
+@input_error
 def link_note(args, book, notebook: Notebook) -> str:
     if len(args) < 2:
         raise NoteError("Usage: link-note [id] [contact name]")
 
     note_id = parse_id(args[0])
     name = " ".join(args[1:]).strip()
+
     if not name:
         raise NoteError("Usage: link-note [id] [contact name]")
 
@@ -188,7 +177,7 @@ def link_note(args, book, notebook: Notebook) -> str:
     return Fore.GREEN + f"Note #{note_id} linked to {name}."
 
 
-@note_error
+@input_error
 def unlink_note(args, book, notebook: Notebook) -> str:
     if len(args) != 1:
         raise NoteError("Usage: unlink-note [id]")
@@ -198,9 +187,9 @@ def unlink_note(args, book, notebook: Notebook) -> str:
     return Fore.GREEN + f"Note #{note.id} unlinked."
 
 
-@note_error
+@input_error
 def contact_notes(args, book, notebook: Notebook) -> str:
-    if len(args) < 1:
+    if not args:
         raise NoteError("Usage: contact-notes [contact name]")
 
     name = " ".join(args).strip()

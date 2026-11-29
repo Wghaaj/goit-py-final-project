@@ -1,5 +1,6 @@
 """Command parsing and input error handling."""
 
+import shlex
 from functools import wraps
 
 from colorama import Fore
@@ -7,10 +8,11 @@ from colorama import Fore
 
 def input_error(func):
     """Convert command errors into user-friendly messages."""
+
     @wraps(func)
-    def inner(args, book):
+    def inner(*args, **kwargs):
         try:
-            return func(args, book)
+            return func(*args, **kwargs)
         except ValueError as error:
             return Fore.RED + f"Error: {error}"
         except (IndexError, KeyError):
@@ -20,8 +22,8 @@ def input_error(func):
 
 
 def parse_input(user_input):
-    """Separate the command name from its arguments."""
-    parts = user_input.strip().split()
+    """Separate commands and arguments while supporting quoted text."""
+    parts = shlex.split(user_input)
 
     if not parts:
         return "", []

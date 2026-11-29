@@ -64,22 +64,33 @@ class AssistantApp(App):
         yield Footer()
 
     def on_input_submitted(self, event: Input.Submitted):
-        # Ignore input submitted from search fields.
         if event.input.id != "command":
             return
 
-        command, args = parse_input(event.value)
+        # Handle invalid or incomplete quotation marks.
+        try:
+            command, args = parse_input(event.value)
+        except ValueError:
+            self.notify(
+                "Invalid input. Check your quotation marks.",
+                severity="error",
+            )
+            return
+
         event.input.value = ""
 
         if not command:
             return
 
         # Require confirmation before deleting contacts or notes.
-        if command in ("remove", "delete-note") and len(args) == 1:
+        if command in ("remove", "delete-note") and args:
+            name = " ".join(args)
+
             self.push_screen(
-                Confirmation(f"Are you sure you want to delete {args[0]}?"),
-                lambda confirmed: self.process_command(command, args)
-                if confirmed else None,
+                Confirmation(f"Are you sure you want to delete {name}?"),
+                lambda confirmed: (
+                    self.process_command(command, args) if confirmed else None
+                ),
             )
         else:
             self.process_command(command, args)

@@ -8,7 +8,7 @@ COMMANDS = {
     "hello": "hello",
     "add": "add [name] [phone]",
     "remove": "remove [name]",
-    "change-name": "change-name [old name] [new name]",
+    "change-name": 'change-name "old name" "new name"',
     "change": "change [name] [old phone] [new phone]",
     "phone": "phone [name]",
     "all": "all",
@@ -20,8 +20,8 @@ COMMANDS = {
     "remove-email": "remove-email [name]",
 
     # Address
-    "add-address": "add-address [name] [address]",
-    "change-address": "change-address [name] [new address]",
+    "add-address": 'add-address "name" [address]',
+    "change-address": 'change-address "name" [new address]',
     "remove-address": "remove-address [name]",
 
     # Birthdays
@@ -123,11 +123,12 @@ def suggest_commands(text):
 
     # Find matching prefixes.
     matches = [
-        command for phrase, command in candidates.items()
+        command
+        for phrase, command in candidates.items()
         if phrase.startswith(text)
     ]
 
-    # Use fuzzy matching when no prefix matches.
+    # Find similar commands or phrases when no prefix matches.
     if not matches:
         closest = get_close_matches(
             text,
@@ -137,5 +138,14 @@ def suggest_commands(text):
         )
         matches = [candidates[phrase] for phrase in closest]
 
-    # Remove duplicate suggestions.
+    # Check the command separately when arguments are present.
+    if not matches:
+        matches = get_close_matches(
+            first_word,
+            COMMANDS.keys(),
+            n=3,
+            cutoff=0.6,
+        )
+
+    # Remove duplicates and limit the number of suggestions.
     return list(dict.fromkeys(matches))[:5]

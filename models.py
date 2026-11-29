@@ -17,15 +17,11 @@ class Field:
 
 
 class Name(Field):
-    def __init__(self, value: str):
-        cleaned = value.strip()
-        if not cleaned:
+    def __init__(self, value):
+        if not isinstance(value, str) or not value.strip():
             raise ValueError("Name cannot be empty.")
-        if not all(part.isalpha() for part in cleaned.split()):
-            raise ValueError(
-                "Name must contain only letters and spaces(e.g. John Doe)."
-            )
-        super().__init__(cleaned)
+
+        super().__init__(value.strip())
 
 
 class Phone(Field):
@@ -52,13 +48,17 @@ class Birthday(Field):
 
 
 class Email(Field):
-    EMAIL_PATTERN = re.compile(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
+    EMAIL_PATTERN = re.compile(
+        r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}"
+    )
 
     def __init__(self, value):
         if isinstance(value, str):
             value = value.strip()
 
-        if not isinstance(value, str) or not self.EMAIL_PATTERN.fullmatch(value):
+        if not isinstance(value, str) or not self.EMAIL_PATTERN.fullmatch(
+            value
+        ):
             raise ValueError("Invalid email format.")
 
         super().__init__(value)
@@ -85,9 +85,6 @@ class Record:
         self.book = book
 
     def edit_name(self, new_name):
-        if self.name is None:
-            raise ValueError("Contact not found.")
-
         self.name = Name(new_name)
 
     # Phone management
@@ -95,8 +92,12 @@ class Record:
     def add_phone(self, phone):
         phone_obj = Phone(phone)
         if self.find_phone(phone_obj.value) is not None:
-            raise ValueError(f"Phone {phone_obj.value} already exists in this contact.")
-        if self.book and self.book.is_phone_taken(phone_obj.value, ignore_record=self):
+            raise ValueError(
+                f"Phone {phone_obj.value} already exists in this contact."
+            )
+        if self.book and self.book.is_phone_taken(
+            phone_obj.value, ignore_record=self
+        ):
             raise ValueError(
                 f"Phone {phone_obj.value} is already used by another contact."
             )
@@ -125,7 +126,8 @@ class Record:
             new_phone_obj.value, ignore_record=self
         ):
             raise ValueError(
-                f"Phone {new_phone_obj.value} is already used by another contact."
+                f"Phone {new_phone_obj.value} "
+                "is already used by another contact."
             )
         found_phone.value = new_phone_obj.value
 
@@ -214,7 +216,9 @@ class Record:
 
 
 class AddressBook(UserDict):
-    def is_phone_taken(self, phone: str, ignore_record: "Record | None" = None) -> bool:
+    def is_phone_taken(
+        self, phone: str, ignore_record: "Record | None" = None
+    ) -> bool:
         for record in self.data.values():
             if ignore_record is not None and record is ignore_record:
                 continue
@@ -223,8 +227,7 @@ class AddressBook(UserDict):
         return False
 
     def add_record(self, record):
-        if record.book is None:
-            record.book = self
+        record.book = self
         self.data[record.name.value] = record
 
     def find(self, name):
@@ -238,6 +241,8 @@ class AddressBook(UserDict):
 
         if record is None:
             raise KeyError(f"Contact '{old_name}' not found.")
+
+        new_name = Name(new_name).value
 
         if old_name == new_name:
             return
@@ -280,7 +285,11 @@ class AddressBook(UserDict):
             return birthday.replace(year=year, day=28)
 
     def get_upcoming_birthdays(self, days=7):
-        if not isinstance(days, int) or isinstance(days, bool) or not 1 <= days <= 365:
+        if (
+            not isinstance(days, int)
+            or isinstance(days, bool)
+            or not 1 <= days <= 365
+        ):
             raise ValueError("The search period must be from 1 to 365 days.")
 
         today = date.today()
@@ -312,7 +321,9 @@ class AddressBook(UserDict):
                 upcoming.append(
                     {
                         "name": record.name.value,
-                        "congratulation_date": congratulation_date.strftime("%d.%m.%Y"),
+                        "congratulation_date": congratulation_date.strftime(
+                            "%d.%m.%Y"
+                        ),
                     }
                 )
 

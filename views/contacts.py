@@ -52,14 +52,13 @@ class Contacts(Vertical):
             phones = ", ".join(str(phone) for phone in record.phones)
             birthday = (
                 record.birthday.value.strftime("%d.%m.%Y")
-                if record.birthday else "—"
+                if record.birthday
+                else "—"
             )
             email = record.email.value if record.email else "—"
             address = record.address.value if record.address else "—"
 
-            table.add_row(
-                record.name.value, phones, email, address, birthday
-            )
+            table.add_row(record.name.value, phones, email, address, birthday)
 
         # Update the number of displayed contacts.
         self.query_one("#contact-total", Label).update(

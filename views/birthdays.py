@@ -54,8 +54,7 @@ class Birthdays(Vertical):
 
         except ValueError:
             self.app.notify(
-                "Enter a whole number between 1 and 365.",
-                severity="error"
+                "Enter a whole number between 1 and 365.", severity="error"
             )
             return
 
@@ -77,7 +76,7 @@ class Birthdays(Vertical):
             table.add_row(
                 person["name"],
                 record.birthday.value.strftime("%d.%m"),
-                person["congratulation_date"]
+                person["congratulation_date"],
             )
 
         self.query_one("#birthday-total", Label).update(

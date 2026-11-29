@@ -48,9 +48,7 @@ class Dashboard(Vertical):
         """Update counters using the current application data."""
         book = self.app.book
 
-        self.query_one("#contact-count", Digits).update(
-            str(len(book))
-        )
+        self.query_one("#contact-count", Digits).update(str(len(book)))
 
         self.query_one("#birthday-count", Digits).update(
             str(len(book.get_upcoming_birthdays(7)))

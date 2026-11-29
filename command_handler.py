@@ -34,18 +34,15 @@ COMMAND_HANDLERS = {
 
 
 def execute_command(command, args, book, notebook):
-    # Note commands require access to both collections.
     if command in NOTE_COMMANDS:
         return NOTE_COMMANDS[command](args, book, notebook)
 
     handler = COMMAND_HANDLERS.get(command)
 
     if handler is None:
-        # Analyse the complete input, not just the first word.
         user_input = " ".join([command, *args])
         suggestions = suggest_commands(user_input)
 
-        # Try matching the command separately if necessary.
         if not suggestions:
             suggestions = suggest_commands(command)
 
@@ -57,19 +54,16 @@ def execute_command(command, args, book, notebook):
 
     result = handler(args, book)
 
-    # Strip colour formatting before checking for errors.
+    # Ignore failed commands when synchronizing note links.
     if Text.from_ansi(result).plain.startswith("Error:"):
         return result
 
-    # Keep linked notes consistent after contact changes.
+    # Preserve note associations after contact changes.
     if command == "remove":
-        notebook.on_contact_deleted(args[0])
+        notebook.on_contact_deleted(" ".join(args))
 
     elif command == "change-name":
-        raw = " ".join(args).strip()
-        if "|" in raw:
-            old_name, new_name = [part.strip() for part in raw.split("|", 1)]
-            if old_name and new_name:
-                notebook.on_contact_renamed(old_name, new_name)
+        old_name, new_name = args
+        notebook.on_contact_renamed(old_name, new_name.strip())
 
     return result

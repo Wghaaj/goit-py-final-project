@@ -1,26 +1,43 @@
-"""Save and load the address book using pickle."""
+"""Save and load contacts and notes using pickle."""
 
 import pickle
+from pathlib import Path
 
 from models import AddressBook
 from notes import Notebook
 
 
-def save_data(book, notebook, filename="addressbook.pkl"):
-    # Store contacts and notes together in one file.
+# Store application data in the user's home directory.
+DATA_DIR = Path.home() / ".personal_assistant"
+DATA_FILE = DATA_DIR / "addressbook.pkl"
+
+
+def save_data(book, notebook, filename=DATA_FILE):
+    path = Path(filename)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
     payload = {
         "book": book,
         "notebook": notebook,
     }
 
-    with open(filename, "wb") as file:
+    with path.open("wb") as file:
         pickle.dump(payload, file)
 
 
-def load_data(filename="addressbook.pkl"):
+def restore_book(book):
+    """Restore address book references for saved contacts."""
+    for record in book.values():
+        record.book = book
+
+    return book
+
+
+def load_data(filename=DATA_FILE):
     try:
-        with open(filename, "rb") as file:
+        with Path(filename).open("rb") as file:
             data = pickle.load(file)
+
     except (
         FileNotFoundError,
         EOFError,
@@ -30,20 +47,21 @@ def load_data(filename="addressbook.pkl"):
     ):
         return AddressBook(), Notebook()
 
-    # Support older save files containing only contacts.
+    # Support older files containing only contacts.
     if isinstance(data, AddressBook):
-        for record in data.data.values():
-            record.book = data
-        return data, Notebook()
+        return restore_book(data), Notebook()
 
-    # Restore both collections from the current save format.
+    # Restore contacts and notes from the current save format.
     if isinstance(data, dict):
         book = data.get("book")
         notebook = data.get("notebook")
-        resolved_book = book if isinstance(book, AddressBook) else AddressBook()
-        resolved_notebook = notebook if isinstance(notebook, Notebook) else Notebook()
-        for record in resolved_book.data.values():
-            record.book = resolved_book
-        return resolved_book, resolved_notebook
+
+        if not isinstance(book, AddressBook):
+            book = AddressBook()
+
+        if not isinstance(notebook, Notebook):
+            notebook = Notebook()
+
+        return restore_book(book), notebook
 
     return AddressBook(), Notebook()

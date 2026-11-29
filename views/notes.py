@@ -45,8 +45,7 @@ class Notes(Vertical):
             query = self.query_one("#note-search-input", Input).value.strip()
             notebook = self.app.notebook
             notes = (
-                notebook.search(query)
-                if query else list(notebook.values())
+                notebook.search(query) if query else list(notebook.values())
             )
 
         for note in notes:
@@ -98,16 +97,20 @@ class Notes(Vertical):
         # Open the editor with the existing note text.
         self.app.push_screen(
             EditNote(note.text),
-            lambda text: self.app.process_command(
-                "edit-note", [note_id, text]
-            ) if text is not None else None,
+            lambda text: (
+                self.app.process_command("edit-note", [note_id, text])
+                if text is not None
+                else None
+            ),
         )
 
     def delete_selected_note(self, note_id):
         # Delete the note only after user confirmation.
         self.app.push_screen(
             Confirmation(f"Are you sure you want to delete note #{note_id}?"),
-            lambda confirmed: self.app.process_command(
-                "delete-note", [note_id]
-            ) if confirmed else None,
+            lambda confirmed: (
+                self.app.process_command("delete-note", [note_id])
+                if confirmed
+                else None
+            ),
         )
