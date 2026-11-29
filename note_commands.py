@@ -9,6 +9,7 @@ from notes import Note, NoteError, Notebook, normalize_tag
 
 def note_error(func):
     """Convert note errors into user-friendly messages."""
+
     @wraps(func)
     def inner(*args, **kwargs):
         try:
@@ -39,6 +40,7 @@ def format_notes(notes: list[Note], empty_message: str) -> str:
 
 
 # Note management
+
 
 @note_error
 def add_note(args, book, notebook: Notebook) -> str:
@@ -88,9 +90,7 @@ def edit_note(args, book, notebook: Notebook) -> str:
     if len(args) < 2:
         raise NoteError("Usage: edit-note [id] [new text]")
 
-    note = notebook.edit_note(
-        parse_id(args[0]), " ".join(args[1:])
-    )
+    note = notebook.edit_note(parse_id(args[0]), " ".join(args[1:]))
 
     return Fore.GREEN + f"Note #{note.id} updated."
 
@@ -108,6 +108,7 @@ def delete_note(args, book, notebook: Notebook) -> str:
 
 # Tag management
 
+
 @note_error
 def add_tag(args, book, notebook: Notebook) -> str:
     if len(args) < 2:
@@ -119,9 +120,7 @@ def add_tag(args, book, notebook: Notebook) -> str:
     tags = [normalize_tag(tag) for tag in args[1:]]
     note.tags.update(tags)
 
-    return Fore.GREEN + f"Tags of note #{note.id}: " + ", ".join(
-        sorted(note.tags)
-    )
+    return Fore.GREEN + f"Tags of note #{note.id}: " + ", ".join(sorted(note.tags))
 
 
 @note_error
@@ -169,12 +168,16 @@ def sort_notes(args, book, notebook: Notebook) -> str:
 
 # Contact links
 
+
 @note_error
 def link_note(args, book, notebook: Notebook) -> str:
-    if len(args) != 2:
+    if len(args) < 2:
         raise NoteError("Usage: link-note [id] [contact name]")
 
-    note_id, name = parse_id(args[0]), args[1]
+    note_id = parse_id(args[0])
+    name = " ".join(args[1:]).strip()
+    if not name:
+        raise NoteError("Usage: link-note [id] [contact name]")
 
     # Ensure the contact exists before linking a note.
     if book.find(name) is None:
@@ -197,10 +200,10 @@ def unlink_note(args, book, notebook: Notebook) -> str:
 
 @note_error
 def contact_notes(args, book, notebook: Notebook) -> str:
-    if len(args) != 1:
+    if len(args) < 1:
         raise NoteError("Usage: contact-notes [contact name]")
 
-    name = args[0]
+    name = " ".join(args).strip()
 
     if book.find(name) is None:
         raise NoteError(f"Contact '{name}' not found.")
@@ -219,12 +222,10 @@ NOTE_COMMANDS = {
     "find-note": find_note,
     "edit-note": edit_note,
     "delete-note": delete_note,
-
     "add-tag": add_tag,
     "remove-tag": remove_tag,
     "find-tag": find_tag,
     "sort-notes": sort_notes,
-
     "link-note": link_note,
     "unlink-note": unlink_note,
     "contact-notes": contact_notes,

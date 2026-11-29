@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta
 
 # Contact fields and validation
 
+
 class Field:
     def __init__(self, value):
         self.value = value
@@ -16,7 +17,15 @@ class Field:
 
 
 class Name(Field):
-    pass
+    def __init__(self, value: str):
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Name cannot be empty.")
+        if not all(part.isalpha() for part in cleaned.split()):
+            raise ValueError(
+                "Name must contain only letters and spaces(e.g. John Doe)."
+            )
+        super().__init__(cleaned)
 
 
 class Phone(Field):
@@ -43,9 +52,7 @@ class Birthday(Field):
 
 
 class Email(Field):
-    EMAIL_PATTERN = re.compile(
-        r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}"
-    )
+    EMAIL_PATTERN = re.compile(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
 
     def __init__(self, value):
         if isinstance(value, str):
@@ -69,14 +76,13 @@ class Address(Field):
 
 
 class Record:
-    """Store and manage an individual contact."""
-
-    def __init__(self, name):
+    def __init__(self, name, book=None):
         self.name = Name(name)
         self.phones = []
         self.birthday = None
         self.email = None
         self.address = None
+        self.book = book
 
     def edit_name(self, new_name):
         if self.name is None:
@@ -87,7 +93,15 @@ class Record:
     # Phone management
 
     def add_phone(self, phone):
-        self.phones.append(Phone(phone))
+        phone_obj = Phone(phone)
+        if self.find_phone(phone_obj.value) is not None:
+            raise ValueError(f"Phone {phone_obj.value} already exists in this contact.")
+        if self.book and self.book.is_phone_taken(phone_obj.value, ignore_record=self):
+            raise ValueError(
+                f"Phone {phone_obj.value} is already used by another contact."
+            )
+
+        self.phones.append(phone_obj)
 
     def remove_phone(self, phone):
         found_phone = self.find_phone(phone)
@@ -100,8 +114,20 @@ class Record:
 
         if found_phone is None:
             raise ValueError("Phone number not found.")
-
-        found_phone.value = Phone(new_phone).value
+        new_phone_obj = Phone(new_phone)
+        if found_phone.value == new_phone_obj.value:
+            raise ValueError("New phone number is the same as the old one.")
+        if self.find_phone(new_phone_obj.value) is not None:
+            raise ValueError(
+                f"Phone {new_phone_obj.value} already exists in this contact."
+            )
+        if self.book and self.book.is_phone_taken(
+            new_phone_obj.value, ignore_record=self
+        ):
+            raise ValueError(
+                f"Phone {new_phone_obj.value} is already used by another contact."
+            )
+        found_phone.value = new_phone_obj.value
 
     def find_phone(self, phone):
         for saved_phone in self.phones:
@@ -188,9 +214,17 @@ class Record:
 
 
 class AddressBook(UserDict):
-    """Manage the collection of contacts."""
+    def is_phone_taken(self, phone: str, ignore_record: "Record | None" = None) -> bool:
+        for record in self.data.values():
+            if ignore_record is not None and record is ignore_record:
+                continue
+            if any(p.value == phone for p in record.phones):
+                return True
+        return False
 
     def add_record(self, record):
+        if record.book is None:
+            record.book = self
         self.data[record.name.value] = record
 
     def find(self, name):
@@ -246,14 +280,8 @@ class AddressBook(UserDict):
             return birthday.replace(year=year, day=28)
 
     def get_upcoming_birthdays(self, days=7):
-        if (
-            not isinstance(days, int)
-            or isinstance(days, bool)
-            or not 1 <= days <= 365
-        ):
-            raise ValueError(
-                "The search period must be from 1 to 365 days."
-            )
+        if not isinstance(days, int) or isinstance(days, bool) or not 1 <= days <= 365:
+            raise ValueError("The search period must be from 1 to 365 days.")
 
         today = date.today()
         upcoming = []
@@ -268,9 +296,7 @@ class AddressBook(UserDict):
             next_birthday = self.birthday_in_year(birthday, today.year)
 
             if next_birthday < today:
-                next_birthday = self.birthday_in_year(
-                    birthday, today.year + 1
-                )
+                next_birthday = self.birthday_in_year(birthday, today.year + 1)
 
             days_until = (next_birthday - today).days
 
@@ -283,12 +309,12 @@ class AddressBook(UserDict):
                         days=7 - congratulation_date.weekday()
                     )
 
-                upcoming.append({
-                    "name": record.name.value,
-                    "congratulation_date": congratulation_date.strftime(
-                        "%d.%m.%Y"
-                    ),
-                })
+                upcoming.append(
+                    {
+                        "name": record.name.value,
+                        "congratulation_date": congratulation_date.strftime("%d.%m.%Y"),
+                    }
+                )
 
         # Sort results chronologically.
         upcoming.sort(
