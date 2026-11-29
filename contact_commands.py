@@ -23,6 +23,9 @@ def change_name(args, book):
     return Fore.GREEN + "Contact name updated."
 
 
+# Contact management
+
+
 @input_error
 def add_contact(args, book):
     if len(args) < 2:
@@ -32,6 +35,7 @@ def add_contact(args, book):
     name = " ".join(name_parts).strip()
     record = book.find(name)
 
+    # Create a new contact or add a phone to an existing one.
     if record is None:
         record = Record(name, book=book)
         book.add_record(record)
@@ -57,6 +61,7 @@ def remove_contact(args, book):
         raise ValueError(Fore.MAGENTA + f"Contact '{name}' not found.")
 
     book.delete(name)
+
     return Fore.GREEN + "Contact removed."
 
 
@@ -95,9 +100,31 @@ def show_phone(args, book):
 def show_all(args, book):
     if args:
         raise ValueError(Fore.RED + "Usage: all")
-    if not book.data:
-        return Fore.GREEN + "Address book is empty."
-    return "\n".join(str(record) for record in book.data.values())
+
+    if not book:
+        return Fore.YELLOW + "Address book is empty."
+
+    return "\n".join(str(record) for record in book.values())
+
+
+@input_error
+def search_contacts(args, book):
+    if not args:
+        raise ValueError(Fore.RED + "Usage: search [name, phone or email]")
+
+    query = " ".join(args)
+    results = book.search(query)
+
+    if not results:
+        return Fore.YELLOW + "No contacts found."
+
+    return "\n".join(str(record) for record in results)
+
+
+# Phone management
+
+
+# Birthday management
 
 
 @input_error
@@ -112,6 +139,7 @@ def add_birthday(args, book):
         raise ValueError(Fore.MAGENTA + f"Contact '{name}' not found.")
 
     record.add_birthday(birthday)
+
     return Fore.GREEN + "Birthday added."
 
 
@@ -141,6 +169,7 @@ def change_birthday(args, book):
         raise ValueError(Fore.MAGENTA + f"Contact '{name}' not found.")
 
     record.edit_birthday(new_birthday)
+
     return Fore.GREEN + "Birthday updated."
 
 
@@ -161,16 +190,26 @@ def show_birthday(args, book):
 
 @input_error
 def birthdays(args, book):
-    if args:
-        raise ValueError(Fore.RED + "Usage: birthdays")
+    if len(args) > 1:
+        raise ValueError("Usage: birthdays [number_of_days]")
 
-    upcoming = book.get_upcoming_birthdays()
+    # Use a seven-day period unless the user specifies another one.
+    try:
+        days = int(args[0]) if args else 7
+    except ValueError:
+        raise ValueError("The number of days must be an integer.")
+
+    upcoming = book.get_upcoming_birthdays(days)
+
     if not upcoming:
-        return Fore.GREEN + "No birthdays in the next 7 days."
+        return Fore.GREEN + f"No birthdays in the next {days} days."
 
     return "\n".join(
         f"{person['name']}: {person['congratulation_date']}" for person in upcoming
     )
+
+
+# Email management
 
 
 @input_error
@@ -214,6 +253,9 @@ def remove_email(args, book):
     return Fore.GREEN + "Email removed."
 
 
+# Address management
+
+
 @input_error
 def add_address(args, book):
     raw = " ".join(args).strip()
@@ -227,6 +269,7 @@ def add_address(args, book):
         raise ValueError(Fore.MAGENTA + f"Contact '{name}' not found.")
 
     record.add_address(address)
+
     return Fore.GREEN + "Address added."
 
 
