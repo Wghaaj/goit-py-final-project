@@ -11,7 +11,7 @@ venv/
 env/
 
 # Local data and secrets
-*.pickle
+*.pkl
 .env
 .env.*
 !.env.example

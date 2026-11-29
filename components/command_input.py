@@ -1,10 +1,10 @@
-"""Command input with autocomplete, syntax suggestions and history."""
+"""Command input with autocomplete, suggestions and history."""
 
 from textual.containers import Vertical
 from textual.widgets import Input, Static
 from textual.suggester import SuggestFromList
 
-from commands import COMMANDS
+from commands import COMMANDS, suggest_commands
 
 
 class CommandInput(Vertical):
@@ -21,17 +21,14 @@ class CommandInput(Vertical):
         )
 
     def on_input_changed(self, event: Input.Changed):
-        words = event.value.lower().split()
         suggestions = self.query_one("#command-suggestions", Static)
 
-        # Find command syntax matching the entered command.
-        matches = [
-            syntax for command, syntax in COMMANDS.items()
-            if words and command.startswith(words[0])
-        ]
+        # Analyse the full input for intelligent command suggestions.
+        matches = suggest_commands(event.value)
+        syntax = [COMMANDS[command] for command in matches]
 
-        suggestions.update("\n".join(matches))
-        suggestions.display = bool(matches)
+        suggestions.update("\n".join(syntax))
+        suggestions.display = bool(syntax)
 
 
 class HistoryInput(Input):
@@ -63,7 +60,6 @@ class HistoryInput(Input):
             if self.index < len(self.history) else ""
         )
 
-        # Move the cursor to the end of the restored command.
         self.cursor_position = len(self.value)
         event.prevent_default()
         event.stop()
