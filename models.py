@@ -14,7 +14,15 @@ class Field:
 
 
 class Name(Field):
-    pass
+    def __init__(self, value: str):
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Name cannot be empty.")
+        if not all(part.isalpha() for part in cleaned.split()):
+            raise ValueError(
+                "Name must contain only letters and spaces(e.g. John Doe)."
+            )
+        super().__init__(cleaned)
 
 
 class Phone(Field):
@@ -56,12 +64,13 @@ class Address(Field):
 
 
 class Record:
-    def __init__(self, name):
+    def __init__(self, name, book=None):
         self.name = Name(name)
         self.phones = []
         self.birthday = None
         self.email = None
         self.address = None
+        self.book = book
 
     def edit_name(self, new_name):
         if self.name is not None:
@@ -70,7 +79,15 @@ class Record:
             raise ValueError("Contact not found")
 
     def add_phone(self, phone):
-        self.phones.append(Phone(phone))
+        phone_obj = Phone(phone)
+        if self.find_phone(phone_obj.value) is not None:
+            raise ValueError(f"Phone {phone_obj.value} already exists in this contact.")
+        if self.book and self.book.is_phone_taken(phone_obj.value, ignore_record=self):
+            raise ValueError(
+                f"Phone {phone_obj.value} is already used by another contact."
+            )
+
+        self.phones.append(phone_obj)
 
     def remove_phone(self, phone):
         found_phone = self.find_phone(phone)
@@ -81,7 +98,20 @@ class Record:
         found_phone = self.find_phone(old_phone)
         if found_phone is None:
             raise ValueError("Phone number not found.")
-        found_phone.value = Phone(new_phone).value
+        new_phone_obj = Phone(new_phone)
+        if found_phone.value == new_phone_obj.value:
+            raise ValueError("New phone number is the same as the old one.")
+        if self.find_phone(new_phone_obj.value) is not None:
+            raise ValueError(
+                f"Phone {new_phone_obj.value} already exists in this contact."
+            )
+        if self.book and self.book.is_phone_taken(
+            new_phone_obj.value, ignore_record=self
+        ):
+            raise ValueError(
+                f"Phone {new_phone_obj.value} is already used by another contact."
+            )
+        found_phone.value = new_phone_obj.value
 
     def find_phone(self, phone):
         for saved_phone in self.phones:
@@ -153,7 +183,17 @@ class Record:
 
 
 class AddressBook(UserDict):
+    def is_phone_taken(self, phone: str, ignore_record: "Record | None" = None) -> bool:
+        for record in self.data.values():
+            if ignore_record is not None and record is ignore_record:
+                continue
+            if any(p.value == phone for p in record.phones):
+                return True
+        return False
+
     def add_record(self, record):
+        if record.book is None:
+            record.book = self
         self.data[record.name.value] = record
 
     def find(self, name):

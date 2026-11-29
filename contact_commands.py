@@ -7,31 +7,39 @@ from utils import input_error
 
 @input_error
 def change_name(args, book):
-    if len(args) != 2:
-        raise ValueError(Fore.RED + "Usage: change-name [old_name] [new_name]")
+    raw = " ".join(args).strip()
+    if "|" not in raw:
+        raise ValueError(Fore.RED + "Usage: change-name [old_name] | [new_name]")
+    old_name, new_name = [part.strip() for part in raw.split("|", 1)]
+    if old_name == new_name:
+        return Fore.YELLOW + "Name is already the same."
+    if not old_name or not new_name:
+        raise ValueError(Fore.RED + "Usage: change-name [old_name] | [new_name]")
 
-    old_name, new_name = args
     record = book.find(old_name)
     if record is None:
         raise ValueError(Fore.MAGENTA + f"Contact '{old_name}' not found.")
     book.edit_name(old_name, new_name)
-    if old_name == new_name:
-        return Fore.YELLOW + "Name is already the same."
     return Fore.GREEN + "Contact name updated."
 
 
 @input_error
 def add_contact(args, book):
-    if len(args) != 2:
+    if len(args) < 2:
         raise ValueError(Fore.RED + "Usage: add [name] [phone]")
 
-    name, phone = args
+    *name_parts, phone = args
+    name = " ".join(name_parts).strip()
     record = book.find(name)
 
     if record is None:
-        record = Record(name)
-        record.add_phone(phone)
+        record = Record(name, book=book)
         book.add_record(record)
+        try:
+            record.add_phone(phone)
+        except ValueError:
+            book.data.pop(record.name.value, None)
+            raise
         return Fore.GREEN + "Contact added."
 
     record.add_phone(phone)
@@ -40,10 +48,10 @@ def add_contact(args, book):
 
 @input_error
 def remove_contact(args, book):
-    if len(args) != 1:
+    if len(args) < 1:
         raise ValueError(Fore.RED + "Usage: remove [name]")
 
-    name = args[0]
+    name = " ".join(args)
     record = book.find(name)
     if record is None:
         raise ValueError(Fore.MAGENTA + f"Contact '{name}' not found.")
@@ -54,10 +62,11 @@ def remove_contact(args, book):
 
 @input_error
 def change_contact(args, book):
-    if len(args) != 3:
+    if len(args) < 3:
         raise ValueError(Fore.RED + "Usage: change [name] [old phone] [new phone]")
 
-    name, old_phone, new_phone = args
+    *name_parts, old_phone, new_phone = args
+    name = " ".join(name_parts)
     record = book.find(name)
     if record is None:
         raise ValueError(Fore.MAGENTA + f"Contact '{name}' not found.")
@@ -68,10 +77,10 @@ def change_contact(args, book):
 
 @input_error
 def show_phone(args, book):
-    if len(args) != 1:
+    if len(args) < 1:
         raise ValueError(Fore.RED + "Usage: phone [name]")
 
-    name = args[0]
+    name = " ".join(args)
     record = book.find(name)
     if record is None:
         raise ValueError(Fore.MAGENTA + f"Contact '{name}' not found.")
@@ -93,10 +102,11 @@ def show_all(args, book):
 
 @input_error
 def add_birthday(args, book):
-    if len(args) != 2:
+    if len(args) < 2:
         raise ValueError(Fore.RED + "Usage: add-birthday [name] [DD.MM.YYYY]")
 
-    name, birthday = args
+    *name_parts, birthday = args
+    name = " ".join(name_parts)
     record = book.find(name)
     if record is None:
         raise ValueError(Fore.MAGENTA + f"Contact '{name}' not found.")
@@ -107,10 +117,10 @@ def add_birthday(args, book):
 
 @input_error
 def remove_birthday(args, book):
-    if len(args) != 1:
+    if len(args) < 1:
         raise ValueError(Fore.RED + "Usage: remove-birthday [name]")
 
-    name = args[0]
+    name = " ".join(args)
     record = book.find(name)
     if record is None:
         raise ValueError(Fore.MAGENTA + f"Contact '{name}' not found.")
@@ -121,10 +131,11 @@ def remove_birthday(args, book):
 
 @input_error
 def change_birthday(args, book):
-    if len(args) != 2:
+    if len(args) < 2:
         raise ValueError(Fore.RED + "Usage: change-birthday [name] [DD.MM.YYYY]")
 
-    name, new_birthday = args
+    *name_parts, new_birthday = args
+    name = " ".join(name_parts)
     record = book.find(name)
     if record is None:
         raise ValueError(Fore.MAGENTA + f"Contact '{name}' not found.")
@@ -135,10 +146,10 @@ def change_birthday(args, book):
 
 @input_error
 def show_birthday(args, book):
-    if len(args) != 1:
+    if len(args) < 1:
         raise ValueError(Fore.RED + "Usage: show-birthday [name]")
 
-    name = args[0]
+    name = " ".join(args)
     record = book.find(name)
     if record is None:
         raise ValueError(Fore.MAGENTA + f"Contact '{name}' not found.")
@@ -164,50 +175,53 @@ def birthdays(args, book):
 
 @input_error
 def add_email(args, book):
-    if len(args) != 2:
+    if len(args) < 2:
         raise ValueError(Fore.RED + "Usage: add-email [name] [email@gmail.com]")
 
-    name, email = args
+    *name_parts, email = args
+    name = " ".join(name_parts)
     record = book.find(name)
     if record is None:
         raise ValueError(Fore.MAGENTA + f"Contact '{name}' not found.")
     record.add_email(email)
-    return Fore.GREEN + "Email added"
+    return Fore.GREEN + "Email added."
 
 
 @input_error
 def change_email(args, book):
-    if len(args) != 2:
+    if len(args) < 2:
         raise ValueError(Fore.RED + "Usage: [name] [new_email('email@gmail.com')]")
 
-    name, new_email = args
+    *name_parts, new_email = args
+    name = " ".join(name_parts)
     record = book.find(name)
     if record is None:
         raise ValueError(Fore.MAGENTA + f"Contact '{name}' not found.")
     record.edit_email(new_email)
-    return Fore.GREEN + "Email changed"
+    return Fore.GREEN + "Email changed."
 
 
 @input_error
 def remove_email(args, book):
-    if len(args) != 1:
+    if len(args) < 1:
         raise ValueError(Fore.RED + "Usage: remove-email [name]")
 
-    name = args[0]
+    name = " ".join(args)
     record = book.find(name)
     if record is None:
         raise ValueError(Fore.MAGENTA + f"Contact '{name}' not found.")
     record.remove_email()
-    return Fore.GREEN + "Email removed"
+    return Fore.GREEN + "Email removed."
 
 
 @input_error
 def add_address(args, book):
-    if len(args) < 2:
-        raise ValueError(Fore.RED + "Usage: add-address [name] [address]")
-
-    name = args[0]
-    address = " ".join(args[1:])
+    raw = " ".join(args).strip()
+    if raw.count("|") != 1:
+        raise ValueError(Fore.RED + "Usage: add-address [name] | [address]")
+    name, address = [part.strip() for part in raw.split("|", 1)]
+    if not name or not address:
+        raise ValueError(Fore.RED + "Usage: add-address [name] | [address]")
     record = book.find(name)
     if record is None:
         raise ValueError(Fore.MAGENTA + f"Contact '{name}' not found.")
@@ -218,24 +232,26 @@ def add_address(args, book):
 
 @input_error
 def remove_address(args, book):
-    if len(args) != 1:
+    if len(args) < 1:
         raise ValueError(Fore.RED + "Usage: remove-address [name]")
-    name = args[0]
+    name = " ".join(args)
     record = book.find(name)
     if record is None:
         raise ValueError(Fore.MAGENTA + f"Contact '{name}' not found.")
     record.remove_address()
-    return Fore.GREEN + "Address removed"
+    return Fore.GREEN + "Address removed."
 
 
 @input_error
 def change_address(args, book):
-    if len(args) < 2:
-        raise ValueError(Fore.RED + "Usage: change-address [name] [new address]")
-
-    name, new_address = args
+    raw = " ".join(args).strip()
+    if raw.count("|") != 1:
+        raise ValueError(Fore.RED + "Usage: change-address [name] | [address]")
+    name, new_address = [part.strip() for part in raw.split("|", 1)]
+    if not name or not new_address:
+        raise ValueError(Fore.RED + "Usage: change-address [name] | [address]")
     record = book.find(name)
     if record is None:
         raise ValueError(Fore.MAGENTA + f"Contact '{name}' not found.")
     record.edit_address(new_address)
-    return Fore.GREEN + "Address updated"
+    return Fore.GREEN + "Address updated."
